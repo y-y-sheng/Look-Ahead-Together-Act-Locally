@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+run/config.env
+third_party/RoboFactory/robofactory/assets
+data/
+models/
+*.sif

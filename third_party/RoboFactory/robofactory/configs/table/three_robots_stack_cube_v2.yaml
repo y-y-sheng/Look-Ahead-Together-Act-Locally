@@ -1,0 +1,202 @@
+# configuration for objects and agents, add scene as well
+task_name: ThreeRobotsStackCube
+scene:
+  name: Table
+  primitives:
+    - name: goal_region
+      builder: mani_skill.utils.building.actors.build_red_white_target
+      params:
+        radius: 0.12
+        thickness: 0.00005  # 1e-5
+        name: goal_region
+        add_collision: False
+        body_type: kinematic
+        initial_pose:
+          p: [-0.05, 0., 0.001]
+
+      pos:
+        ppos:
+          p: [-0.05, 0., 0.001]
+          q: [0., 1.5707963268, 0.]
+        qpos: [0., 0.70710678, 0., 0.70710678]
+        randp_scale: [0., 0., 0.]
+        randq_scale: [0., 0., 0., 0.]
+
+    - name: cubeA
+      builder: mani_skill.utils.building.actors.build_cube
+      params:
+        half_size: 0.02
+        color: [0.04705882, 0.16470588, 0.62745098, 1.]
+        name: cubeA
+        initial_pose:
+          p: [-0.025, -0.115, 0.02]
+
+      pos:
+        ppos:
+          p: [-0.025, -0.115, 0.02]
+        qpos: [1., 0., 0., 0.]
+        randp_scale: [0.05, -0.05, 0.]
+        randq_scale: [0., 0., 0., 0.]
+        random_quaternions: [1, 1, 0]
+
+    - name: cubeB
+      builder: mani_skill.utils.building.actors.build_cube
+      params:
+        half_size: 0.02
+        color: [0, 1, 0, 1]
+        name: cubeB
+        initial_pose:
+          p: [-0.025, 0.115, 0.02]
+
+      pos:
+        ppos:
+          p: [-0.025, 0.115, 0.02]
+        qpos: [1., 0., 0., 0.]
+        randp_scale: [0.05, 0.05, 0.]
+        randq_scale: [0., 0., 0., 0.]
+        random_quaternions: [1, 1, 0]
+
+    - name: cubeC
+      builder: mani_skill.utils.building.actors.build_cube
+      params:
+        half_size: 0.02
+        color: [1, 0, 0, 1]
+        name: cubeC
+        initial_pose:
+          p: [0.185, -0.05, 0.02]
+
+      pos:
+        ppos:
+          p: [0.185, -0.05, 0.02]
+        qpos: [1., 0., 0., 0.]
+        randp_scale: [0.05, 0.05, 0.]
+        randq_scale: [0., 0., 0., 0.]
+        random_quaternions: [1, 1, 0]
+  
+  assets: 
+    - name: table
+      file_path: ${ASSET_DIR}/scenes/table/table.glb
+      collision:
+        type: box
+        pos:
+          p: [0, 0, 0.45982145]
+          half_size: [3.0225, 1.51125, 0.45982145]
+      pos: 
+        ppos:
+          p: [-0.12, 0., -0.9196429]
+          q: [0., 0., 1.5707963268]
+        randp_scale: [0., 0., 0.]
+        randq_scale: [0., 0., 0., 0.]
+      scale: [4.375, 4.375, 1.75]
+  env:
+    floor_width: 100
+
+agents:
+  - robot_uid: panda-0
+    pos:
+      ppos:
+        p: [0., -0.8, 0.]
+        q: [0., 0., 1.5707963268]
+      qpos: [0., 0.3926990817, 0., -1.9634954085, 0., 2.3561944902, 0.7853981634, 0.04, 0.04]
+      randp_scale: [0., 0., 0.]
+      randq_scale: [0., 0., 0., 0., 0., 0., 0., 0., 0.]
+  - robot_uid: panda-1
+    pos:
+      ppos:
+        p: [0., 0.8, 0.]
+        q: [0., 0., -1.5707963268]
+      qpos: [0., 0.3926990817, 0., -1.9634954085, 0., 2.3561944902, 0.7853981634, 0.04, 0.04]
+      randp_scale: [0., 0., 0.]
+      randq_scale: [0., 0., 0., 0., 0., 0., 0., 0., 0.]
+  - robot_uid: panda-2
+    pos:
+      ppos:
+        p: [0.8, 0, 0.]
+        q: [0., 0., 3.1415926536]
+      qpos: [0., 0.3926990817, 0., -1.9634954085, 0., 2.3561944902, 0.7853981634, 0.04, 0.04]
+      randp_scale: [0., 0., 0.]
+      randq_scale: [0., 0., 0., 0., 0., 0., 0., 0., 0.]
+
+# --- v2 camera layout -------------------------------------------------------
+# The shipped config gives all four sensors the SAME look_at
+# ([[-0.5,0,0.4],[0,0,0.1]]), so head_camera_agent0/1/2 are pixel-identical:
+# the three arms' DP sees one image and differs only in proprio, and the 3D
+# brain feeds VGGT four copies of one view -- no baseline, no multi-view
+# geometry. This block gives each agent a viewpoint centred on ITS OWN cube
+# plus the shared stack point, following the same convention the 2-robot tasks
+# already use (camera placed across the table, looking back over that agent's
+# work area).
+#
+# Assignment comes from planner/solutions/three_robots_stack_cube.py:
+#   agent0 -> cubeA (y in [-0.165,-0.115]), agent1 -> cubeB (y in [0.115,0.165]),
+#   agent2 -> cubeC (x in [0.185,0.235]); all three stack at goal_region (-0.05, 0).
+# Placement was SEARCHED, not chosen by eye. A first hand-picked layout kept
+# every key point in frame yet shrank the workspace to 0.9 % / 0.5 % of the
+# image against the shipped view's 2.2 %, and put two robot bases 0.79 m inside
+# agent2's frame -- containment is not framing, and only a render showed it.
+# The objective is now explicit: maximise the goal-region's apparent pixel area
+# subject to (a) every cube's full randomisation range, the goal rim and the
+# stack top inside 90 % of frame, (b) no robot base within 1.0 m inside the
+# frame, (c) a minimum azimuth separation between the four views.
+#
+# The binding constraint turned out to be head_camera_global: parked at W it
+# occupies the best-framing slot and makes >=90 deg separation infeasible. Moved
+# to an overhead overview it frees W, and 120 deg separation costs nothing:
+#   agent0 az=176 deg  174 % of the shipped framing
+#   agent1 az=296 deg   98 %
+#   agent2 az=56 deg    98 %
+#   global  overhead    39 %  (deliberately wide; sees all three bases)
+# Nearest robot base inside any agent frame: 1.22 m (was 0.79 m).
+cameras:
+  sensor:
+    - 
+      uid: head_camera_agent0
+      pose:
+        type: look_at
+        params: [[-0.389, 0.029, 0.32], [-0.034, -0.048, 0.06]]
+      width: 320
+      height: 240
+      fov: 1.5707963268
+      near: 0.01
+      far: 10
+    - 
+      uid: head_camera_agent1
+      pose:
+        type: look_at
+        params: [[0.214, -0.377, 0.32], [-0.034, 0.048, 0.06]]
+      width: 320
+      height: 240
+      fov: 1.5707963268
+      near: 0.01
+      far: 10
+    - 
+      uid: head_camera_agent2
+      pose:
+        type: look_at
+        params: [[0.265, 0.348, 0.32], [0.07, -0.008, 0.06]]
+      width: 320
+      height: 240
+      fov: 1.5707963268
+      near: 0.01
+      far: 10
+    - 
+      uid: head_camera_global
+      pose:
+        type: look_at
+        params: [[-0.55, 0.0, 0.95], [0.03, 0.0, 0.02]]
+      width: 320
+      height: 240
+      fov: 1.5707963268
+      near: 0.01
+      far: 10
+  human_render:
+    - 
+      uid: render_camera
+      pose:
+        type: look_at
+        params: [[1.4, 0.8, 0.75], [0.0, 0.1, 0.1]]
+      width: 512
+      height: 512
+      fov: 1.2
+      near: 0.01
+      far: 100
